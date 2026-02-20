@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vow Forge - Engenharia de Votos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Teko:wght@400;600&family=Rajdhani:wght@600&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg: #0b0e14; --panel: #161b22; --text: #c9d1d9; --accent: #a855f7; 
+            --warn: #ffd700; --danger: #ff4d4f; --success: #2ecc71; --contract: #3498db;
+        }
+
+        body { 
+            font-family: 'Share Tech Mono', monospace; background: var(--bg); color: var(--text); 
+            margin: 0; height: 100vh; display: grid; grid-template-columns: 450px 1fr; overflow: hidden; 
+        }
+
+        .editor { background: var(--panel); border-right: 2px solid var(--accent); padding: 25px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; z-index: 10; }
+        h1 { margin: 0; color: var(--accent); font-family: 'Teko'; font-size: 2.5em; text-align: center; border-bottom: 1px solid rgba(168, 85, 247, 0.3); padding-bottom: 10px; text-transform: uppercase; }
+
+        label { display: block; font-size: 0.75em; margin-top: 10px; color: #8b949e; text-transform: uppercase; font-weight: bold; }
+        input, select, textarea { width: 100%; background: #0d1117; border: 1px solid #30363d; color: #fff; padding: 10px; font-family: inherit; border-radius: 4px; box-sizing: border-box; }
+        
+        #inp-desc { min-height: 180px; resize: vertical; }
+
+        .stats-box { background: #0d1117; border: 1px solid var(--accent); padding: 15px; border-radius: 8px; display: flex; justify-content: space-around; text-align: center; }
+        .stat-val { display: block; font-size: 1.5em; color: #fff; font-weight: bold; }
+        .stat-label { font-size: 0.7em; color: var(--accent); }
+
+        .mode-switch { display: flex; gap: 5px; margin-bottom: 10px; }
+        .mode-btn { flex: 1; padding: 10px; background: #0d1117; border: 1px solid #30363d; color: #555; cursor: pointer; font-family: 'Teko'; font-size: 1.2em; text-transform: uppercase; border-radius: 4px; }
+        .mode-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(168, 85, 247, 0.1); }
+        .mode-btn.contract-mode.active { border-color: var(--contract); color: var(--contract); background: rgba(52, 152, 219, 0.1); }
+
+        .slider-group { background: rgba(0,0,0,0.2); padding: 10px; border-radius: 4px; margin-top: 5px; border: 1px solid #30363d; }
+        .slider-info { display: flex; justify-content: space-between; font-size: 0.8em; margin-bottom: 5px; }
+        
+        .btn { width: 100%; padding: 12px; background: var(--accent); color: #fff; font-weight: bold; border: none; cursor: pointer; text-transform: uppercase; border-radius: 4px; margin-top: 10px; transition: 0.2s; }
+        .btn:hover { filter: brightness(1.2); }
+        .btn-sec { background: #30363d; font-size: 0.8em; }
+        .btn-danger { background: #5c1515; }
+
+        .item-list { background: #0d1117; border: 1px solid #30363d; min-height: 40px; border-radius: 4px; padding: 10px; margin-top: 5px; }
+        .vow-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; background: rgba(255,255,255,0.05); border-left: 3px solid var(--accent); font-size: 0.85em; margin-bottom: 5px; }
+        .vow-item button { background: none; border: 1px solid var(--danger); color: var(--danger); cursor: pointer; border-radius: 3px; padding: 2px 5px; font-size: 0.7em; }
+
+        .preview { background: #080a0f; display: flex; align-items: flex-start; justify-content: center; padding: 50px; overflow-y: auto; }
+        
+        .pact-card-final { width: 100%; max-width: 600px; background: #161b22; border: 1px solid #30363d; border-top: 4px solid var(--accent); border-radius: 8px; padding: 25px; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
+        .pact-resumo { display: flex; justify-content: space-between; border-bottom: 1px solid #30363d; padding-bottom: 15px; margin-bottom: 20px; }
+        .resumo-item span { display: block; font-size: 0.7em; color: #8b949e; text-transform: uppercase; }
+        .resumo-item b { font-size: 1.2em; color: var(--accent); }
+        .contract-header { border-top-color: var(--contract) !important; }
+        .secao-title { font-family: 'Teko'; font-size: 1.4em; color: #fff; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; text-transform: uppercase; }
+        .secao-title::after { content: ''; flex: 1; height: 1px; background: #30363d; }
+        .pact-desc-narrativa { font-size: 0.9em; color: #d1d5da; line-height: 1.6; font-style: italic; margin-bottom: 25px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 4px; text-align: justify; }
+        .clause-box { background: rgba(52, 152, 219, 0.05); border: 1px solid rgba(52, 152, 219, 0.2); padding: 15px; border-radius: 4px; margin-bottom: 15px; }
+        .clause-label { font-size: 0.7em; color: var(--contract); font-weight: bold; margin-bottom: 5px; text-transform: uppercase; }
+        .list-preview { list-style: none; padding: 0; margin: 0 0 20px 0; }
+        .list-preview li { margin-bottom: 8px; padding-left: 15px; position: relative; font-size: 0.95em; color: #d1d5da; }
+        .list-preview li::before { content: '•'; position: absolute; left: 0; color: var(--accent); }
+        .sacrificio-li { color: var(--warn) !important; }
+
+        /* TOAST NOTIFICATIONS */
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 1000; }
+        .toast { background: var(--panel); border: 1px solid var(--accent); color: #fff; padding: 15px 25px; border-radius: 4px; margin-bottom: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); font-size: 0.9em; border-left: 5px solid var(--accent); animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <div class="editor">
+        <h1>VOW FORGE</h1>
+
+        <div class="mode-switch">
+            <button class="mode-btn active" id="btn-solo" onclick="setMode('solo')">Pessoal</button>
+            <button class="mode-btn contract-mode" id="btn-contract" onclick="setMode('contract')">Com Terceiros</button>
+        </div>
+
+        <div class="stats-box">
+            <div class="stat-group"><span class="stat-label">INT</span><input type="number" id="inp-int" value="10" min="1" max="20" oninput="recalc()"></div>
+            <div class="stat-group"><span class="stat-label">PACTO</span><input type="number" id="inp-pact" value="10" min="0" max="50" oninput="recalc()"></div>
+            <div class="stat-group"><span class="stat-label">RESERVA</span><b class="stat-val" id="reserva-total">130</b></div>
+        </div>
+
+        <div class="row">
+            <button class="btn btn-sec" onclick="importPrompt()">Importar Código</button>
+            <button class="btn btn-danger btn-sec" onclick="resetForge()">Resetar Tudo</button>
+        </div>
+
+        <label>Designação do Voto</label>
+        <input type="text" id="inp-name" value="Voto de Emergência" oninput="recalc()">
+
+        <label>Descrição Narrativa</label>
+        <textarea id="inp-desc" rows="10" placeholder="Contexto do pacto..." oninput="recalc()"></textarea>
+
+        <div id="area-solo">
+            <label>Feitiço Bonificado</label>
+            <input type="text" id="inp-target" placeholder="Técnica Alvo" oninput="recalc()">
+
+            <label>1. Tabela de Sacrifícios (Ganho PP)</label>
+            <select id="sel-sac">
+                <option value="Vocal/Gestual|20">Vocal/Gestual (+20 PP)</option>
+                <option value="Condição de Cenário|40">Cenário (+40 PP)</option>
+                <option value="Limitação de Alvo|60">Limitação de Alvo (+60 PP)</option>
+                <option value="Sacrifício de Sentido|100">Sacrifício de Sentido (+100 PP)</option>
+                <option value="Imobilidade/Risco|120">Imobilidade/Risco (+120 PP)</option>
+                <option value="Mutilação Permanente|200">Mutilação Permanente (+200 PP)</option>
+                <option value="MANUAL">-- Entrada Manual --</option>
+            </select>
+            <div id="manual-sac" style="display:none; margin-top:5px; border-left: 2px solid var(--warn); padding-left: 10px;">
+                <input type="text" id="man-sac-name" placeholder="Nome do Risco">
+                <input type="number" id="man-sac-val" placeholder="PP Adicionado">
+            </div>
+            <button class="btn" style="background:#238636" onclick="addItem('sac')">Adicionar Restrição</button>
+            <div class="item-list" id="list-sac"></div>
+
+            <label>2. Catálogo de Efeitos (Gasto PP)</label>
+            <div class="slider-group">
+                <div class="slider-info"><span>Buff Dano/Cura (1 PP = 0,1%)</span><b id="val-dano">0 PP (+0.0%)</b></div>
+                <input type="range" id="sl-dano" min="0" max="350" value="0" oninput="recalc()">
+                
+                <div class="slider-info" style="margin-top:10px;"><span>Redução Custo EA (1 PP = -0,1%)</span><b id="val-ea">0 PP (-0.0%)</b></div>
+                <input type="range" id="sl-ea" min="0" max="350" value="0" oninput="recalc()">
+
+                <div class="slider-info" style="margin-top:10px;"><span>Ampliar Alcance (10 PP = 1m)</span><b id="val-alcance">0 PP (+0m)</b></div>
+                <input type="range" id="sl-alcance" min="0" max="300" value="0" step="10" oninput="recalc()">
+
+                <div class="slider-info" style="margin-top:10px;"><span>Precisão (20 PP = +1 CR)</span><b id="val-cr">0 PP (+0 CR)</b></div>
+                <input type="range" id="sl-cr" min="0" max="200" value="0" step="20" oninput="recalc()">
+
+                <div class="slider-info" style="margin-top:10px;"><span>Persistência (70 PP = +1t)</span><b id="val-turno">0 PP (+0t)</b></div>
+                <input type="range" id="sl-turno" min="0" max="350" value="0" step="70" oninput="recalc()">
+            </div>
+
+            <label>Outros Efeitos / Manuais</label>
+            <select id="sel-inv">
+                <option value="Indetectável|300">Indetectável (300 PP)</option>
+                <option value="Troca de Requisito (Sem Selos)|300">Troca de Requisito (300 PP)</option>
+                <option value="MANUAL">-- Entrada Manual --</option>
+            </select>
+            <div id="manual-inv" style="display:none; margin-top:5px; border-left: 2px solid var(--accent); padding-left: 10px;">
+                <input type="text" id="man-inv-name" placeholder="Efeito Custom">
+                <input type="number" id="man-inv-val" placeholder="Custo PP">
+            </div>
+            <button class="btn" onclick="addItem('inv')">Vincular Efeito</button>
+            <div class="item-list" id="list-inv"></div>
+        </div>
+
+        <div id="area-contract" style="display:none;">
+            <label>Contratante A</label>
+            <input type="text" id="ct-a-name" placeholder="Nome" oninput="recalc()">
+            <textarea id="ct-a-terms" rows="2" placeholder="O que oferece?" oninput="recalc()"></textarea>
+
+            <label>Contratado B</label>
+            <input type="text" id="ct-b-name" placeholder="Nome" oninput="recalc()">
+            <textarea id="ct-b-terms" rows="2" placeholder="O que oferece?" oninput="recalc()"></textarea>
+        </div>
+
+        <div class="stats-box" style="border-color: var(--warn); margin-top:10px;">
+            <div class="stat-group"><span class="stat-label">SALDO PP LIVRE</span><b class="stat-val" id="saldo-final">130</b></div>
+        </div>
+
+        <button class="btn" onclick="copyCode()">Copiar Código BBCode</button>
+    </div>
+
+    <div class="preview">
+        <div class="pact-card-final" id="pact-output">
+            <div class="pact-resumo">
+                <div class="resumo-item"><span>Vínculo</span><b id="prev-name">Voto de Emergência</b></div>
+                <div class="resumo-item"><span>Status</span><b id="prev-status">EQUILIBRADO</b></div>
+                <div class="resumo-item"><span>PP</span><b id="prev-pp">0 / 130</b></div>
+            </div>
+            <div class="pact-desc-narrativa" id="prev-desc">Contexto do pacto...</div>
+            <div id="prev-solo-content">
+                <div class="resumo-item" style="margin-bottom:20px;"><span style="display:inline; margin-right:10px;">Alvo:</span><b id="prev-target">-</b></div>
+                <div class="secao-title">Restrições</div>
+                <ul class="list-preview" id="prev-sac-list"><li>Nenhuma.</li></ul>
+                <div class="secao-title">Aprimoramentos</div>
+                <ul class="list-preview" id="prev-inv-list"><li>Nenhum.</li></ul>
+            </div>
+            <div id="prev-contract-content" style="display:none;">
+                <div class="secao-title">Termos do Contrato</div>
+                <div class="clause-box"><div class="clause-label" id="prev-a-label">Feiticeiro A</div><div id="prev-a-text">...</div></div>
+                <div class="clause-box" style="border-color:rgba(255,255,255,0.1)"><div class="clause-label" id="prev-b-label">Feiticeiro B</div><div id="prev-b-text">...</div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let mode = 'solo';
+        let data = { sacrifices: [], investments: [] };
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerText = msg;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        function setMode(m) {
+            mode = m;
+            document.getElementById('btn-solo').classList.toggle('active', m === 'solo');
+            document.getElementById('btn-contract').classList.toggle('active', m === 'contract');
+            document.getElementById('area-solo').style.display = m === 'solo' ? 'block' : 'none';
+            document.getElementById('area-contract').style.display = m === 'contract' ? 'block' : 'none';
+            document.getElementById('prev-solo-content').style.display = m === 'solo' ? 'block' : 'none';
+            document.getElementById('prev-contract-content').style.display = m === 'contract' ? 'block' : 'none';
+            document.getElementById('pact-output').classList.toggle('contract-header', m === 'contract');
+            recalc();
+        }
+
+        function recalc() {
+            const int = parseInt(document.getElementById('inp-int').value) || 0;
+            const pact = parseInt(document.getElementById('inp-pact').value) || 0;
+            const basePP = (int * 10) + (pact * 3);
+            
+            const pDano = parseInt(document.getElementById('sl-dano').value);
+            const pEA = parseInt(document.getElementById('sl-ea').value);
+            const pAlcance = parseInt(document.getElementById('sl-alcance').value);
+            const pCR = parseInt(document.getElementById('sl-cr').value);
+            const pTurno = parseInt(document.getElementById('sl-turno').value);
+            
+            document.getElementById('val-dano').innerText = `${pDano} PP (+${(pDano * 0.1).toFixed(1)}%)`;
+            document.getElementById('val-ea').innerText = `${pEA} PP (-${(pEA * 0.1).toFixed(1)}%)`;
+            document.getElementById('val-alcance').innerText = `${pAlcance} PP (+${pAlcance/10}m)`;
+            document.getElementById('val-cr').innerText = `${pCR} PP (+${pCR/20} CR)`;
+            document.getElementById('val-turno').innerText = `${pTurno} PP (+${pTurno/70}t)`;
+
+            let extraPP = 0; data.sacrifices.forEach(s => extraPP += s.val);
+            let costPP = pDano + pEA + pAlcance + pCR + pTurno; data.investments.forEach(i => costPP += i.val);
+
+            const totalReserva = basePP + extraPP;
+            const saldo = totalReserva - costPP;
+
+            document.getElementById('reserva-total').innerText = totalReserva;
+            document.getElementById('saldo-final').innerText = saldo;
+            document.getElementById('prev-pp').innerText = mode === 'solo' ? `${costPP} / ${totalReserva}` : "CONTRATO";
+            document.getElementById('prev-name').innerText = document.getElementById('inp-name').value;
+            document.getElementById('prev-desc').innerText = document.getElementById('inp-desc').value || "Contexto do pacto...";
+            document.getElementById('prev-target').innerText = document.getElementById('inp-target').value || "-";
+
+            const statusEl = document.getElementById('prev-status');
+            if(saldo < 0) { statusEl.style.color = "var(--danger)"; statusEl.innerText = "INSTÁVEL"; }
+            else { statusEl.style.color = "var(--success)"; statusEl.innerText = "EQUILIBRADO"; }
+
+            document.getElementById('prev-a-label').innerText = document.getElementById('ct-a-name').value || "Feiticeiro A";
+            document.getElementById('prev-a-text').innerText = document.getElementById('ct-a-terms').value || "...";
+            document.getElementById('prev-b-label').innerText = document.getElementById('ct-b-name').value || "Feiticeiro B";
+            document.getElementById('prev-b-text').innerText = document.getElementById('ct-b-terms').value || "...";
+
+            renderLists(pDano, pEA, pAlcance, pCR, pTurno);
+        }
+
+        function addItem(type) {
+            const sel = document.getElementById(type === 'sac' ? 'sel-sac' : 'sel-inv');
+            if(sel.value === 'MANUAL') {
+                const n = document.getElementById(type === 'sac' ? 'man-sac-name' : 'man-inv-name').value;
+                const v = parseInt(document.getElementById(type === 'sac' ? 'man-sac-val' : 'man-inv-val').value);
+                if(n && v) { if(type === 'sac') data.sacrifices.push({label: n, val: v}); else data.investments.push({label: n, val: v}); }
+            } else {
+                const [l, v] = sel.value.split('|');
+                if(type === 'sac') data.sacrifices.push({label: l, val: parseInt(v)}); else data.investments.push({label: l, val: parseInt(v)});
+            }
+            recalc();
+        }
+
+        function renderLists(pd, pea, pa, pcr, pt) {
+            const listSac = document.getElementById('list-sac');
+            const prevSac = document.getElementById('prev-sac-list');
+            const prevInv = document.getElementById('prev-inv-list');
+
+            listSac.innerHTML = ''; prevSac.innerHTML = '';
+            data.sacrifices.forEach((s, i) => {
+                listSac.innerHTML += `<div class="vow-item">${s.label} (+${s.val}) <button onclick="data.sacrifices.splice(${i},1);recalc()">X</button></div>`;
+                prevSac.innerHTML += `<li class="sacrificio-li"><b>${s.label}:</b> +${s.val} PP</li>`;
+            });
+
+            prevInv.innerHTML = '';
+            if(pd > 0) prevInv.innerHTML += `<li><b>Eficácia:</b> +${(pd*0.1).toFixed(1)}%</li>`;
+            if(pea > 0) prevInv.innerHTML += `<li><b>Eficiência EA:</b> -${(pea*0.1).toFixed(1)}%</li>`;
+            if(pa > 0) prevInv.innerHTML += `<li><b>Expansão Espacial:</b> +${pa/10}m</li>`;
+            if(pcr > 0) prevInv.innerHTML += `<li><b>Aumento de Precisão:</b> +${pcr/20} CR</li>`;
+            if(pt > 0) prevInv.innerHTML += `<li><b>Efeito Persistente:</b> +${pt/70}t</li>`;
+            
+            data.investments.forEach((inv, i) => {
+                const listInv = document.getElementById('list-inv');
+                if(i === 0) listInv.innerHTML = '';
+                listInv.innerHTML += `<div class="vow-item">${inv.label} (-${inv.val}) <button onclick="data.investments.splice(${i},1);recalc()">X</button></div>`;
+                prevInv.innerHTML += `<li><b>${inv.label}:</b> -${inv.val} PP</li>`;
+            });
+            if(!pd && !pea && !pa && !pcr && !pt && !data.investments.length) prevInv.innerHTML = "<li>Nenhum.</li>";
+            if(!data.sacrifices.length) prevSac.innerHTML = "<li>Nenhuma.</li>";
+        }
+
+        function importPrompt() {
+            const raw = prompt("Cole o código do pacto aqui:");
+            if(!raw) return;
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(raw, 'text/html');
+            const card = doc.querySelector('.pact-card-final');
+            if(!card) return showToast("Código inválido!");
+
+            document.getElementById('inp-name').value = card.querySelector('#prev-name').innerText;
+            document.getElementById('inp-desc').value = card.querySelector('.pact-desc-narrativa').innerText;
+            
+            if(card.classList.contains('contract-header')) {
+                setMode('contract');
+                const labels = card.querySelectorAll('.clause-label');
+                const texts = card.querySelectorAll('.clause-box div:not(.clause-label)');
+                document.getElementById('ct-a-name').value = labels[0].innerText;
+                document.getElementById('ct-a-terms').value = texts[0].innerText;
+                document.getElementById('ct-b-name').value = labels[1].innerText;
+                document.getElementById('ct-b-terms').value = texts[1].innerText;
+            } else {
+                setMode('solo');
+                document.getElementById('inp-target').value = card.querySelector('#prev-target').innerText;
+            }
+            recalc();
+            showToast("Dados Importados!");
+        }
+
+        function resetForge() { if(confirm("Deseja limpar todos os campos?")) { location.reload(); } }
+
+        function copyCode() {
+            const code = `<link href="https://goldenagerpg.github.io/templates.io/pactos.css" rel="stylesheet">` + document.getElementById('pact-output').outerHTML;
+            navigator.clipboard.writeText(code.replace(/\s+/g, ' ').trim());
+            showToast("Código Copiado!");
+        }
+
+        document.getElementById('sel-sac').onchange = () => document.getElementById('manual-sac').style.display = document.getElementById('sel-sac').value === 'MANUAL' ? 'block' : 'none';
+        document.getElementById('sel-inv').onchange = () => document.getElementById('manual-inv').style.display = document.getElementById('sel-inv').value === 'MANUAL' ? 'block' : 'none';
+        recalc();
+    </script>
+</body>
+</html>
